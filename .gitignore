@@ -1,0 +1,14 @@
+data/
+target/
+dist/
+build/
+__pycache__/
+*.py[cod]
+*.pyd
+*.so
+*.dll
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.venv/
+Cargo.lock
