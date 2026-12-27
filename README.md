@@ -2,15 +2,15 @@
 
 **Planar trajectory estimation from wheel odometry, yaw rate and intermittent GNSS.** NavFuse reconstructs a robot's path and estimates wheel scale, gyro bias and slow receiver drift. A Python API and CSV command line share a Rust solver.
 
-On 12 [North Campus Long-Term (NCLT)](https://robots.engin.umich.edu/nclt/) sessions, the median aligned position error was **1.99 m** for the smoother and **3.02 m** for a tuned robot_localization EKF followed by backward smoothing. The difference depends on the session. On 2013-02-23, the nominal 95% position ellipse covered just **54.5%** of reference samples.
+In the [simulated drive](examples/simulated_robot.py), the robot loses GNSS for two minutes. When fixes return, they place it about 40 m east of its true position. The forward filter follows the displaced fixes for part of the drive. The offline smoother uses the full log and rejects all 300 of them.
 
-![NCLT errors and coverage](docs/sessions.png)
+![GNSS outage](docs/drive.png)
 
-*Figure 1. Each row compares estimates on the same drive. The left panel compares two offline methods. The right panel changes only the GNSS error model in NavFuse. Asterisks mark the five drives used to tune the baseline.*
+*Figure 1. (a) The 15-minute simulated route and all 3,901 GNSS fixes. Open circles mark fixes the smoother rejected. (b) Position error without alignment around the outage (300–420 s) and the offset (420–480 s). Over the full drive, peak error reached 43.81 m for the filter and 2.15 m for the smoother.*
 
 ## Run a drive
 
-Build from this checkout with Python 3.10+, stable Rust and a C linker. The Python runtime needs NumPy. The example simulates a two-minute GNSS outage followed by a 40 m position offset.
+Build from this checkout with Python 3.10+, stable Rust and a C linker. The Python runtime needs NumPy. The commands below reproduce the drive in Figure 1.
 
 ```sh
 python -m pip install .
@@ -72,6 +72,12 @@ The correlated model starts with a white pass. `inflate` therefore influences th
 
 ## NCLT results
 
+On 12 [North Campus Long-Term (NCLT)](https://robots.engin.umich.edu/nclt/) sessions, the median aligned position error was **1.99 m** for the smoother and **3.02 m** for a tuned robot_localization EKF followed by backward smoothing. On 2013-02-23, the nominal 95% position ellipse covered just **54.5%** of reference samples.
+
+![NCLT comparison](docs/sessions.png)
+
+*Figure 3. Each row compares estimates on the same drive. Panel (a) compares the two offline estimates. Panel (b) changes only the GNSS error model in NavFuse. The dashed line marks nominal coverage.*
+
 Per-session statistics use planar distance to sparse reference samples after a rigid alignment for each method and drive. The table gives the **median across sessions** for each column. GPS outages remain in the score. Only the two smoothers use the entire trajectory for correction.
 
 | Method | Median error (m) | RMSE (m) | Samples over 5 m |
@@ -94,7 +100,7 @@ cargo test -p navfuse-core --release
 python bench/plots.py
 ```
 
-The plots use the included aggregate statistics. Dataset-dependent and upstream EKF tests run when their inputs are present.
+The [plot script](bench/plots.py) reruns the simulated drive and reads the included NCLT summaries. Dataset-dependent and upstream EKF tests run when their inputs are present.
 
 ## Attribution
 
